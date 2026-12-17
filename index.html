@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Traders — Sales, Products and Shipping Performance</title>
+<meta name="description" content="Interactive web adaptation of a Power BI report on the Northwind Traders sample dataset, with working year and product-category filters.">
+<style>
+:root{--ink:#0f1720;--muted:#5b6b7c;--line:#e3e9f0;--bg:#f6f8fb;--card:#fff;--blue:#1f6feb;--soft:#8fbcf7;--pale:#cfe2ff;--navy:#123a6b;--amber:#d98a00}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.hero{background:linear-gradient(160deg,#0b2b52 0%,#123a6b 55%,#1b5aa8 100%);color:#fff;padding:52px 0 34px}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a8c7f0;margin:0 0 14px}
+h1{font-size:38px;line-height:1.15;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.lede{font-size:17px;color:#d7e5f8;max-width:780px;margin:0}
+.meta{margin-top:20px;font-size:13.5px;color:#a8c7f0}.meta span{margin-right:18px}
+.bar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;box-shadow:0 1px 3px rgba(16,40,70,.06)}
+.bar .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 20px}
+.bar label{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.bar select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #cfd9e6;border-radius:8px;background:#fff;color:var(--ink)}
+.bar button{font:inherit;font-size:13.5px;padding:7px 12px;border:1px solid #cfd9e6;border-radius:8px;background:#f7f9fc;cursor:pointer}
+.bar button:hover{background:#eef3fa}
+.state{font-size:13.5px;color:var(--muted);flex:1 1 320px}
+.state b{color:var(--ink)}
+section{padding:36px 0 6px}
+h2{font-size:23px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-height:28px}
+.kpi .v{font-size:23px;font-weight:700;margin-top:2px}
+.kpi .n{font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;box-shadow:0 1px 2px rgba(16,40,70,.04)}
+.card.wide{grid-column:1/-1}
+.card h3{font-size:15px;margin:0;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tag{font-size:11px;font-weight:600;color:var(--blue);background:#eaf2fe;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag.ctx{color:#7a5a00;background:#fff4d6}
+.tag.ord{color:#0b5d3b;background:#e2f6ec}
+.card p.hint{margin:6px 0 12px;font-size:13px;color:var(--muted)}
+.chart{position:relative;height:300px}.chart.tall{height:340px}
+.card.compact{align-self:start}.card.compact .chart{height:auto}
+.note{border-left:4px solid var(--blue);background:#eef4fe;padding:14px 16px;border-radius:0 8px 8px 0;margin:16px 0 0;font-size:14.5px}
+.note.warn{border-left-color:var(--amber);background:#fff7e6}
+.hidden-note{display:flex;align-items:center;justify-content:center;height:100%;text-align:center;color:var(--muted);font-size:14px;padding:20px;border:1px dashed #cfd9e6;border-radius:10px}
+footer{margin-top:44px;padding:26px 0 44px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+footer p{margin:6px 0}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.cards{grid-template-columns:1fr}h1{font-size:29px}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{.bar{display:none}header.hero{background:#123a6b!important;-webkit-print-color-adjust:exact}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <p class="eyebrow">Power BI report · web adaptation · Northwind Traders sample data</p>
+  <h1>Northwind Traders: sales, products and shipping performance</h1>
+  <p class="lede">A three-page Power BI report on 830 orders placed between July 2013 and May 2015. This page re-creates it from the same tables, adds working year and product-category filters, and is not a Power BI Service share.</p>
+  <p class="meta"><span id="mRange"></span><span id="mScope"></span></p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <label for="fYear">Year</label>
+  <select id="fYear"><option value="All">All years</option></select>
+  <label for="fCat">Product category</label>
+  <select id="fCat"><option value="All">All categories</option></select>
+  <button id="reset" type="button">Reset</button>
+  <div class="state" id="state"></div>
+</div></div>
+
+<div class="wrap">
+<section id="overview">
+  <h2>At a glance</h2>
+  <p class="sub">Figures below follow the filters. Order-level cards only appear when no category is selected.</p>
+  <div class="kpis" id="kpis"></div>
+  <div id="filterNote"></div>
+</section>
+
+<section>
+  <div class="cards">
+    <div class="card wide">
+      <h3>Sales by calendar year <span class="tag ctx">context · not filtered</span></h3>
+      <p class="hint">All three years, with the same year one year earlier as the Power BI model compares them. Shown for context only.</p>
+      <div class="chart tall"><canvas id="cYear"></canvas></div>
+    </div>
+    <div class="card wide">
+      <h3>Monthly sales <span class="tag">filtered</span></h3>
+      <p class="hint" id="hMonthly">Gross sales by order month, before discounts.</p>
+      <div class="chart"><canvas id="cMonth"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Sales by category <span class="tag">filtered by year</span></h3>
+      <p class="hint">Click a bar to filter by that category; click it again to clear.</p>
+      <div class="chart"><canvas id="cCat"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Top products <span class="tag">filtered</span></h3>
+      <p class="hint" id="hProd">Ten products with the highest sales in the current filter.</p>
+      <div class="chart"><canvas id="cProd"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Top customers <span class="tag">filtered</span></h3>
+      <p class="hint" id="hCust">Ten customers with the highest sales in the current filter.</p>
+      <div class="chart"><canvas id="cCust"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Sales by country <span class="tag">filtered</span></h3>
+      <p class="hint">Customer country, not shipping country.</p>
+      <div class="chart"><canvas id="cCountry"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 id="tStatus">Orders by shipping status <span class="tag ord">orders · year only</span></h3>
+      <p class="hint">Each order carries one status.</p>
+      <div class="chart"><div id="cStatusWrap"><canvas id="cStatus"></canvas></div></div>
+    </div>
+    <div class="card">
+      <h3 id="tShip">Orders by shipper <span class="tag ord" id="tagShip">orders · year only</span></h3>
+      <p class="hint" id="hShip">Three carriers.</p>
+      <div class="chart"><canvas id="cShip"></canvas></div>
+    </div>
+    <div class="card wide">
+      <h3 id="tEmp">Orders handled by employee <span class="tag ord" id="tagEmp">orders · year only</span></h3>
+      <p class="hint" id="hEmp">Distinct orders per sales employee.</p>
+      <div class="chart"><canvas id="cEmp"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <h2>Data &amp; method</h2>
+  <div class="cards">
+    <div class="card wide">
+      <h3>What this page is, and what it is not</h3>
+      <p class="hint">The original project is a Power BI Desktop report. Power BI files do not run in a browser, and this page is not a Power BI Service share: it is a separate adaptation that re-creates the report's three pages from the same tables. Sales are <code>unit price × quantity</code> per order line, before discounts, which the report tracks separately; orders are distinct order IDs; freight is summed once per order; shipping status is the status recorded on the order.</p>
+      <p class="hint">The filters are computed from the model, not from the visuals. A year filter applies to every chart. A category filter applies to sales, lines, products, customers and countries, and switches the two carrier and employee cards from order counts to sales; the shipping-status card is withdrawn, because an order can contain several categories and its status cannot be attributed to one. Order counts are never added across categories.</p>
+      <p class="hint">Figures were recomputed from the model's 2,155 order lines and reconcile with the Power BI pages: total sales 1,354,458.59, 830 orders, freight 64,942.69, discounts 6.55% of gross sales.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Data source:</strong> Northwind Traders sample dataset, imported into the Power BI model from five CSV files kept in a local training folder; the project does not record where those CSVs came from. The rows match Microsoft's published sample database, <a href="https://github.com/microsoft/sql-server-samples/tree/master/samples/databases/northwind-pubs">instnwnd.sql in microsoft/sql-server-samples</a> (MIT licence), on all 830 orders and all 2,155 order lines, with order dates shifted 17 years forward and two derived columns added.</p>
+  <p><strong>Tools:</strong> Power BI Desktop (data model, DAX measures, report pages). This page: HTML, CSS and Chart.js.</p>
+  <p><strong>Scope:</strong> 830 orders, 2,155 order lines, 4 July 2013 to 6 May 2015. <strong>Currency:</strong> the file does not name one; amounts are shown as plain numbers.</p>
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const D = {"labels":{"months":["2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05"],"cats":["Beverages","Condiments","Confections","Dairy Products","Grains & Cereals","Meat & Poultry","Produce","Seafood"],"prod":["Alice Mutton","Aniseed Syrup","Boston Crab Meat","Camembert Pierrot","Carnarvon Tigers","Chai","Chang","Chartreuse verte","Chef Anton's Cajun Seasoning","Chef Anton's Gumbo Mix","Chocolade","Côte de Blaye","Escargots de Bourgogne","Filo Mix","Flotemysost","Geitost","Genen Shouyu","Gnocchi di nonna Alice","Gorgonzola Telino","Grandma's Boysenberry Spread","Gravad lax","Guarana Fantastica","Gudbrandsdalsost","Gula Malacca","Gumbär Gummibärchen","Gustaf's Knackebröd","Ikura","Inlagd Sill","Ipoh Coffee","Jack's New England Clam Chowder","Konbu","Lakkaliköri","Laughing Lumberjack Lager","Longlife Tofu","Louisiana Fiery Hot Pepper Sauce","Louisiana Hot Spiced Okra","Manjimup Dried Apples","Mascarpone Fabioli","Maxilaku","Mishi Kobe Niku","Mozzarella di Giovanni","Nord-Ost Matjeshering","Northwoods Cranberry Sauce","NuNuCa Nuß-Nougat-Creme","Original Frankfurter Grüne Soße","Outback Lager","Pavlova","Perth Pasties","Pâté chinois","Queso Cabrales","Queso Manchego La Pastora","Raclette Courdavault","Ravioli Angelo","Rhönbräu Klosterbier","Rogede sild","Röd Kaviar","Rössle Sauerkraut","Sasquatch Ale","Schoggi Schokolade","Scottish Longbreads","Singaporean Hokkien Fried Mee","Sir Rodney's Marmalade","Sir Rodney's Scones","Sirop d'érable","Spegesild","Steeleye Stout","Tarte au sucre","Teatime Chocolate Biscuits","Thüringer Rostbratwurst","Tofu","Tourtière","Tunnbröd","Uncle Bob's Organic Dried Pears","Valkoinen suklaa","Vegie-spread","Wimmers gute Semmelknödel","Zaanse koeken"],"cust":["Alfreds Futterkiste","Ana Trujillo Emparedados y helados","Antonio Moreno Taquería","Around the Horn","B's Beverages","Berglunds snabbköp","Blauer See Delikatessen","Blondesddsl père et fils","Bon app'","Bottom-Dollar Markets","Bólido Comidas preparadas","Cactus Comidas para llevar","Centro comercial Moctezuma","Chop-suey Chinese","Comércio Mineiro","Consolidated Holdings","Die Wandernde Kuh","Drachenblut Delikatessen","Du monde entier","Eastern Connection","Ernst Handel","Familia Arquibaldo","Folies gourmandes","Folk och fä HB","France restauration","Franchi S.p.A.","Frankenversand","Furia Bacalhau e Frutos do Mar","GROSELLA-Restaurante","Galería del gastrónomo","Godos Cocina Típica","Gourmet Lanchonetes","Great Lakes Food Market","HILARION-Abastos","Hanari Carnes","Hungry Coyote Import Store","Hungry Owl All-Night Grocers","Island Trading","Königlich Essen","LILA-Supermercado","LINO-Delicateses","La corne d'abondance","La maison d'Asie","Laughing Bacchus Wine Cellars","Lazy K Kountry Store","Lehmanns Marktstand","Let's Stop N Shop","Lonesome Pine Restaurant","Magazzini Alimentari Riuniti","Maison Dewey","Morgenstern Gesundkost","Mère Paillarde","North/South","Océano Atlántico Ltda.","Old World Delicatessen","Ottilies Käseladen","Pericles Comidas clásicas","Piccolo und mehr","Princesa Isabel Vinhos","QUICK-Stop","Que Delícia","Queen Cozinha","Rancho grande","Rattlesnake Canyon Grocery","Reggiani Caseifici","Ricardo Adocicados","Richter Supermarkt","Romero y tomillo","Santé Gourmet","Save-a-lot Markets","Seven Seas Imports","Simons bistro","Split Rail Beer & Ale","Spécialités du monde","Suprêmes délices","The Big Cheese","The Cracker Box","Toms Spezialitäten","Tortuga Restaurante","Tradição Hipermercados","Trail's Head Gourmet Provisioners","Vaffeljernet","Victuailles en stock","Vins et alcools Chevalier","Wartian Herkku","Wellington Importadora","White Clover Markets","Wilman Kala","Wolski  Zajazd"],"country":["Argentina","Austria","Belgium","Brazil","Canada","Denmark","Finland","France","Germany","Ireland","Italy","Mexico","Norway","Poland","Portugal","Spain","Sweden","Switzerland","UK","USA","Venezuela"],"emp":["Nancy Davolio","Andrew Fuller","Janet Leverling","Margaret Peacock","Steven Buchanan","Michael Suyama","Robert King","Laura Callahan","Anne Dodsworth"],"ship":["Speedy Express","United Package","Federal Shipping"]},"years":{"2013":226298.5,"2014":658388.75,"2015":469771.34},"combos":{"All|All":{"sales":1354458.5899999999,"lines":2155,"units":51317,"disc":6.546198691833023,"avgLine":628.5190672853828,"customers":89,"orders":830,"freight":64942.689999999995,"onTime":93.01204819277108,"nOrders":830,"status":[772,37,21],"ship":[[1,326],[2,255],[0,249]],"emp":[[3,156],[2,127],[0,123],[7,104],[1,96],[6,72],[5,67],[8,43],[4,42]],"mStart":0,"mEnd":22,"mVals":[30192.1,26609.4,27636.0,41203.6,49704.0,50953.4,66692.8,41207.2,39979.9,55699.39,56823.7,39088.0,55464.93,49981.69,59733.02,70328.5,45913.36,77476.26,100854.72,104561.95,109825.45,134630.56,19898.66],"prod":[[11,149984.2],[68,87736.4],[51,76296.0],[3,50286.0],[66,49827.9],[17,45121.2],[36,44742.6],[0,35482.2],[4,31987.5],[56,26865.6]],"cust":[[59,117483.39],[69,115673.39],[20,113236.68],[36,57317.39],[63,52245.9],[34,34101.15],[23,32555.55],[51,32203.9],[38,31745.75],[61,30226.1]],"country":[[19,263566.98],[8,244640.63],[1,139496.63],[3,114968.48],[7,85498.76],[20,60814.89],[18,60616.51],[16,59523.7],[9,57317.39],[4,55334.1],[2,35134.98],[5,34782.25],[17,32919.5],[11,24073.45],[6,19778.45],[15,19431.89],[10,16705.15],[14,12468.65],[0,8119.1],[12,5735.15],[13,3531.95]],"cat":[286526.95,113694.75,177099.1,251330.5,100726.8,178188.8,105268.6,141623.09]},"All|Beverages":{"sales":286526.94999999995,"lines":404,"units":9532,"disc":6.512047121570939,"avgLine":709.2251237623761,"customers":83,"ship":[[1,127379.3],[2,96321.45],[0,62826.2]],"emp":[[3,52842.35],[0,48832.0],[2,46506.55],[1,42029.4],[6,33517.0],[8,20513.6],[7,18640.8],[4,13517.5],[5,10127.75]],"mStart":0,"mEnd":22,"mVals":[3438.0,5036.4,5131.6,8793.2,19712.0,11768.0,24224.4,3090.4,11027.2,7377.5,15654.0,3602.0,8343.5,6154.0,6198.75,9043.0,4034.0,11675.25,28558.0,35869.5,28729.25,24470.0,4597.0],"prod":[[11,149984.2],[28,25079.2],[6,18559.2],[31,16794.0],[65,14536.8],[5,14277.6],[7,13150.8],[45,11472.0],[53,8650.55],[57,6678.0]],"cust":[[59,38272.8],[34,20481.3],[63,19334.9],[20,13704.55],[61,12935.0],[57,12747.5],[32,12298.5],[51,11665.7],[69,11469.0],[71,10540.0]],"country":[[19,63361.15],[8,57644.6],[3,40400.5],[1,26452.05],[4,13829.7],[7,13670.0],[16,13407.05],[5,12025.7],[11,8097.5],[18,7596.2],[20,7168.1],[2,5864.4],[9,3339.4],[12,2756.0],[17,2357.5],[6,2222.0],[0,1798.0],[15,1363.2],[14,1190.4],[10,1155.0],[13,828.5]],"cat":[286526.95,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"All|Condiments":{"sales":113694.75,"lines":216,"units":5298,"disc":6.726489129885064,"avgLine":526.3645833333334,"customers":69,"ship":[[0,43118.75],[1,40876.7],[2,29699.3]],"emp":[[3,25242.45],[1,16353.1],[7,15447.95],[2,14109.15],[0,14033.85],[8,11106.9],[6,9668.7],[5,4930.2],[4,2802.45]],"mStart":0,"mEnd":22,"mVals":[2177.8,2333.8,1864.0,4577.2,6918.3,1587.2,5698.8,6618.4,1905.9,5903.0,5728.8,1886.85,6798.7,4501.8,3748.9,6780.45,3854.8,6252.6,5000.45,6727.2,11018.3,10737.5,1074.0],"prod":[[74,17696.3],[63,16438.8],[34,14607.0],[42,13760.0],[23,10524.2],[44,9685.0],[8,9424.8],[19,7345.0],[9,5801.15],[35,3519.0]],"cust":[[20,15584.7],[59,9691.7],[69,8679.5],[86,4965.1],[36,3898.5],[23,3877.5],[81,3521.4],[8,3460.5],[51,2848.5],[34,2646.85]],"country":[[19,18555.85],[8,17395.1],[1,16802.4],[3,12139.0],[7,7148.4],[4,5010.6],[16,4970.3],[18,4576.05],[5,4455.4],[9,3898.5],[14,3869.45],[2,2714.7],[17,2054.3],[20,1990.55],[6,1873.0],[15,1789.45],[10,1448.25],[11,1235.45],[0,907.0],[13,627.0],[12,234.0]],"cat":[0.0,113694.75,0.0,0.0,0.0,0.0,0.0,0.0]},"All|Confections":{"sales":177099.1,"lines":334,"units":7906,"disc":5.500804351913703,"avgLine":530.2368263473054,"customers":80,"ship":[[1,68244.29],[2,55802.11],[0,53052.7]],"emp":[[2,34859.31],[0,30343.54],[3,29543.06],[7,22639.5],[1,21696.95],[6,16754.45],[8,8782.94],[5,6990.3],[4,5489.05]],"mStart":0,"mEnd":22,"mVals":[6261.0,5224.8,6450.5,3797.1,3227.8,6550.4,9582.3,7413.5,3324.9,11714.65,7997.5,2494.4,6968.03,8025.3,7192.5,8051.55,5271.16,9191.98,12387.75,10026.15,24302.85,9183.53,2459.45],"prod":[[66,49827.9],[61,23635.8],[24,21534.9],[46,18748.05],[58,15231.5],[62,9636.0],[38,9500.0],[59,9362.5],[67,6159.5],[76,4358.6]],"cust":[[59,18634.09],[20,13934.7],[69,13511.35],[63,11369.7],[9,6206.3],[38,5331.64],[3,5025.5],[74,4949.8],[5,4599.85],[54,3999.0]],"country":[[19,38804.05],[8,37799.44],[1,14653.35],[7,13215.85],[3,12164.73],[4,9302.4],[18,9223.26],[20,8734.93],[2,7711.18],[16,5675.65],[17,3246.16],[5,2815.3],[10,2787.7],[0,2135.1],[11,2066.95],[15,1809.05],[9,1739.2],[14,1122.5],[6,1033.05],[13,779.1],[12,280.15]],"cat":[0.0,0.0,177099.1,0.0,0.0,0.0,0.0,0.0]},"All|Dairy Products":{"sales":251330.5,"lines":366,"units":9149,"disc":6.693662329084611,"avgLine":686.6953551912568,"customers":81,"ship":[[1,98001.0],[0,85229.0],[2,68100.5]],"emp":[[0,38012.8],[3,37047.6],[2,34546.3],[6,30581.5],[1,25594.7],[4,23850.4],[8,22017.9],[7,21596.2],[5,18083.1]],"mStart":0,"mEnd":22,"mVals":[7385.6,4918.4,4290.0,8117.6,7738.8,12165.4,9872.0,5616.0,9844.4,6647.0,11491.5,9507.7,13570.1,7375.5,12054.0,13745.0,13597.1,10590.5,19448.0,11277.0,14990.8,36452.1,636.0],"prod":[[51,76296.0],[3,50286.0],[40,25738.8],[22,24307.2],[14,20876.5],[18,16172.5],[49,13902.0],[50,12866.8],[37,9171.2],[15,1713.5]],"cust":[[20,26629.3],[69,23774.1],[59,15193.6],[26,11364.8],[36,11093.4],[63,8056.4],[39,7941.6],[33,7414.4],[38,7114.0],[45,6194.0]],"country":[[8,53170.9],[19,41549.3],[1,30342.9],[20,18683.7],[3,16894.5],[18,14553.7],[9,11093.4],[4,10102.0],[7,9318.9],[2,8825.0],[17,7747.3],[16,6585.2],[6,6027.8],[11,4912.4],[10,4376.8],[5,2753.2],[0,1143.5],[14,1008.0],[13,810.0],[12,786.0],[15,646.0]],"cat":[0.0,0.0,0.0,251330.5,0.0,0.0,0.0,0.0]},"All|Grains & Cereals":{"sales":100726.79999999999,"lines":196,"units":4562,"disc":4.946263060079343,"avgLine":513.9122448979591,"customers":68,"ship":[[1,43685.7],[0,30910.65],[2,26130.45]],"emp":[[3,23704.35],[2,21898.15],[1,12063.1],[7,11723.9],[5,9951.1],[0,9173.95],[6,6673.5],[4,4233.25],[8,1305.5]],"mStart":0,"mEnd":22,"mVals":[1273.6,270.6,819.2,2501.2,2599.8,2353.2,4570.2,5043.4,3350.0,6555.6,2551.5,6882.5,4780.0,5529.25,5755.75,3392.0,6266.0,5810.75,12573.75,4127.75,3510.5,5789.25,4421.0],"prod":[[17,45121.2],[75,23009.0],[60,9332.4],[52,7807.8],[25,7232.4],[71,4840.2],[13,3383.8]],"cust":[[20,12898.0],[69,8823.5],[59,5805.8],[63,4833.3],[51,4750.1],[13,3926.0],[23,3075.0],[8,2818.8],[45,2809.1],[84,2716.0]],"country":[[19,20411.3],[1,14854.25],[8,14603.15],[3,6638.0],[7,6493.45],[4,5765.1],[18,5195.2],[17,4931.0],[20,4010.25],[16,3250.0],[2,3226.0],[6,2800.0],[14,2415.2],[15,1843.0],[10,1794.0],[9,1442.4],[11,559.5],[0,390.0],[5,105.0]],"cat":[0.0,0.0,0.0,0.0,100726.8,0.0,0.0,0.0]},"All|Meat & Poultry":{"sales":178188.8,"lines":173,"units":4199,"disc":8.511444321977589,"avgLine":1029.993063583815,"customers":69,"ship":[[1,93312.81],[2,51756.41],[0,33119.58]],"emp":[[3,34179.22],[1,32973.51],[6,24939.24],[2,20921.7],[7,17657.5],[0,16346.07],[4,11869.4],[8,9920.36],[5,9381.8]],"mStart":0,"mEnd":22,"mVals":[2722.2,3807.2,4538.5,3914.1,5887.2,9423.0,7775.8,8442.9,3271.6,6846.24,3548.05,5006.3,4902.3,4943.64,12406.54,14703.23,1068.0,14706.43,5603.17,23739.86,4203.66,22612.88,4116.0],"prod":[[68,87736.4],[0,35482.2],[47,21510.2],[48,19512.0],[39,8827.0],[70,5121.0]],"cust":[[69,30793.74],[36,24040.9],[59,10406.8],[20,9271.48],[23,7053.5],[66,6752.44],[7,4998.2],[38,4277.76],[10,4035.8],[63,3830.8]],"country":[[19,45394.06],[9,24040.9],[8,22607.44],[1,12001.48],[7,11142.96],[16,9625.95],[3,8008.12],[15,7919.1],[17,7155.64],[18,6445.15],[20,4739.4],[4,4266.0],[5,3700.7],[6,3345.25],[11,2828.9],[2,2258.5],[14,1355.9],[10,1167.0],[12,164.0],[13,22.35]],"cat":[0.0,0.0,0.0,0.0,0.0,178188.8,0.0,0.0]},"All|Produce":{"sales":105268.6,"lines":136,"units":2990,"disc":5.019559488774431,"avgLine":774.0338235294118,"customers":63,"ship":[[1,43833.5],[2,35578.2],[0,25856.9]],"emp":[[0,20454.45],[3,18586.75],[2,12718.15],[5,12323.9],[7,12146.8],[6,11552.4],[1,9476.8],[4,7605.1],[8,404.25]],"mStart":0,"mEnd":22,"mVals":[4163.4,812.8,1164.8,2898.2,2413.2,3681.8,2895.0,2698.8,3676.8,6137.1,3481.2,6231.0,1650.0,4455.0,2887.25,7291.0,3268.25,13047.15,1639.0,1202.8,13168.0,15073.0,1333.05],"prod":[[36,44742.6],[56,26865.6],[72,22464.0],[69,8630.4],[33,2566.0]],"cust":[[20,13104.95],[59,9046.0],[23,6464.0],[69,4434.7],[8,4113.0],[36,3821.7],[33,3160.0],[70,3115.6],[81,3036.0],[19,3000.0]],"country":[[8,17265.9],[1,13755.95],[19,10465.9],[16,9116.0],[7,8769.8],[18,8142.8],[20,5546.0],[3,5385.15],[5,4626.0],[9,3821.7],[2,3223.2],[11,2517.75],[17,2236.0],[10,2216.8],[15,2120.0],[4,2112.0],[6,1161.05],[0,1139.0],[14,763.2],[12,578.4],[13,306.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,105268.6,0.0]},"All|Seafood":{"sales":141623.09,"lines":330,"units":7681,"disc":7.31614632896373,"avgLine":429.1608787878788,"customers":85,"ship":[[1,57391.28],[2,44362.4],[0,39869.41]],"emp":[[3,29041.67],[2,27491.99],[0,24947.05],[1,17561.7],[7,13448.38],[8,8912.55],[6,7609.2],[5,6409.95],[4,6200.6]],"mStart":0,"mEnd":22,"mVals":[2770.5,4205.4,3377.4,6605.0,1206.9,3424.4,2074.3,2283.8,3579.1,4518.3,6371.15,3477.25,8452.3,8997.2,9489.33,7322.27,8554.05,6201.6,15644.6,11591.69,9902.09,10312.3,1262.16],"prod":[[4,31987.5],[26,22140.2],[2,19048.3],[41,14775.54],[27,14542.6],[29,9098.1],[12,6664.75],[64,6144.0],[30,5234.4],[54,4740.5]],"cust":[[69,14187.5],[59,10432.6],[20,8109.0],[36,7941.89],[8,5478.4],[22,5208.0],[26,5047.7],[40,4575.2],[34,4497.0],[5,4020.0]],"country":[[19,25025.37],[8,24154.1],[7,15739.4],[3,13338.48],[1,10634.25],[20,9941.96],[9,7941.89],[16,6893.55],[4,4946.3],[18,4884.15],[5,4300.95],[17,3191.6],[15,1942.09],[11,1855.0],[10,1759.6],[6,1316.3],[2,1312.0],[12,936.6],[14,744.0],[0,606.5],[13,159.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,141623.09]},"2013|All":{"sales":226298.5,"lines":405,"units":9581,"disc":8.048895595861218,"avgLine":558.7617283950617,"customers":67,"orders":152,"freight":10279.869999999999,"onTime":95.39473684210526,"nOrders":152,"status":[145,7,0],"ship":[[2,58],[1,56],[0,38]],"emp":[[3,31],[0,26],[7,19],[2,18],[1,16],[5,15],[6,11],[4,11],[8,5]],"mStart":0,"mEnd":5,"mVals":[30192.1,26609.4,27636.0,41203.6,49704.0,50953.4],"prod":[[11,29512.0],[68,12177.0],[51,10164.0],[3,10064.0],[66,9850.0],[0,7300.8],[40,7263.0],[36,6911.2],[61,6868.8],[47,5528.2]],"cust":[[20,17170.4],[59,12718.4],[61,12281.2],[69,12194.5],[57,12181.6],[63,10861.6],[26,10702.6],[36,10562.0],[7,9986.2],[72,8400.2]],"country":[[19,41907.8],[8,37804.6],[1,29352.0],[3,23849.3],[7,17629.9],[9,10562.0],[20,10431.7],[18,9654.0],[4,7949.6],[16,7414.6],[2,6438.8],[11,4687.9],[17,4289.7],[6,3210.8],[15,3100.4],[5,3011.8],[14,2482.0],[12,1058.4],[10,1004.2],[13,459.0]],"cat":[53879.2,19458.3,31511.6,44615.8,9817.6,30292.2,15134.2,21589.6]},"2013|Beverages":{"sales":53879.2,"lines":78,"units":1842,"disc":11.062153855291095,"avgLine":690.7589743589743,"customers":43,"ship":[[2,22026.0],[1,21342.0],[0,10511.2]],"emp":[[3,11877.2],[6,11541.6],[0,9632.0],[4,9498.0],[7,3219.2],[5,2310.0],[1,2226.4],[2,1996.0],[8,1578.8]],"mStart":0,"mEnd":5,"mVals":[3438.0,5036.4,5131.6,8793.2,19712.0,11768.0],"prod":[[11,29512.0],[28,5004.8],[65,3945.6],[7,3830.4],[6,3435.2],[31,2102.4],[45,1872.0],[5,1800.0],[57,1008.0],[53,744.0]],"cust":[[57,10540.0],[61,8432.0],[20,5652.8],[72,4216.0],[59,3340.8],[7,3212.0],[69,1820.0],[36,1810.4],[8,1472.0],[16,1161.2]],"country":[[1,16192.8],[3,10712.0],[19,7604.4],[8,5911.6],[7,4832.0],[9,1810.4],[16,1141.2],[18,1125.2],[6,920.0],[5,907.2],[11,738.0],[17,574.0],[2,441.6],[15,389.2],[4,360.0],[20,86.4],[12,54.0],[10,43.2],[14,36.0]],"cat":[53879.2,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"2013|Condiments":{"sales":19458.3,"lines":39,"units":962,"disc":8.00642913306918,"avgLine":498.9307692307692,"customers":26,"ship":[[0,8835.6],[1,8336.8],[2,2285.9]],"emp":[[3,5289.9],[1,3721.6],[8,2808.0],[0,2762.0],[2,1660.8],[7,1458.4],[6,1385.6],[5,372.0]],"mStart":0,"mEnd":5,"mVals":[2177.8,2333.8,1864.0,4577.2,6918.3,1587.2],"prod":[[42,4480.0],[74,3825.9],[34,2604.0],[9,2193.0],[23,2139.0],[8,1883.2],[19,720.0],[44,655.2],[35,408.0],[16,310.0]],"cust":[[20,3010.5],[86,2856.0],[69,2808.0],[59,2240.0],[60,1269.6],[36,952.0],[27,672.0],[5,528.8],[30,504.0],[81,470.4]],"country":[[19,5868.0],[1,3010.5],[8,2747.5],[3,2090.4],[15,1062.4],[14,988.8],[9,952.0],[16,528.8],[5,470.4],[10,408.0],[20,404.0],[7,336.0],[18,240.0],[4,176.0],[11,175.5]],"cat":[0.0,19458.3,0.0,0.0,0.0,0.0,0.0,0.0]},"2013|Confections":{"sales":31511.6,"lines":59,"units":1357,"disc":5.794850150420798,"avgLine":534.0949152542372,"customers":44,"ship":[[2,15223.4],[1,12214.7],[0,4073.5]],"emp":[[0,8212.8],[3,7289.2],[2,4512.4],[7,3603.0],[1,2824.0],[4,1716.0],[8,1612.4],[5,1591.8],[6,150.0]],"mStart":0,"mEnd":5,"mVals":[6261.0,5224.8,6450.5,3797.1,3227.8,6550.4],"prod":[[66,9850.0],[61,6868.8],[24,3984.0],[46,3502.8],[38,1920.0],[58,1404.0],[59,1330.0],[67,905.2],[43,795.2],[62,440.0]],"cust":[[63,4131.8],[74,2592.0],[39,2191.8],[59,2160.0],[69,2113.3],[5,1814.4],[79,1296.0],[51,1224.8],[33,877.5],[20,874.0]],"country":[[19,7552.1],[8,4432.7],[3,3891.1],[20,3069.3],[2,2592.0],[4,2012.8],[16,1814.4],[7,1415.0],[18,973.4],[1,874.0],[5,600.0],[9,591.0],[11,560.0],[17,486.5],[10,230.0],[14,180.0],[15,157.3],[6,80.0]],"cat":[0.0,0.0,31511.6,0.0,0.0,0.0,0.0,0.0]},"2013|Dairy Products":{"sales":44615.799999999996,"lines":81,"units":2086,"disc":8.148122414032699,"avgLine":550.8123456790123,"customers":39,"ship":[[2,16674.2],[1,16137.6],[0,11804.0]],"emp":[[0,9919.0],[4,8828.8],[3,8164.2],[5,6499.4],[2,3348.0],[8,3080.0],[1,2280.0],[7,1450.4],[6,1046.0]],"mStart":0,"mEnd":5,"mVals":[7385.6,4918.4,4290.0,8117.6,7738.8,12165.4],"prod":[[51,10164.0],[3,10064.0],[40,7263.0],[14,4489.2],[18,4440.0],[22,4291.2],[49,1814.4],[37,1331.2],[15,394.0],[50,364.8]],"cust":[[26,5950.8],[61,3071.6],[70,2876.0],[36,2798.4],[63,2662.4],[39,2581.6],[69,2080.0],[59,1686.0],[57,1641.6],[84,1568.8]],"country":[[8,10408.8],[19,6010.4],[18,3826.0],[3,3271.6],[1,3182.4],[20,2923.2],[9,2798.4],[7,2156.6],[16,2011.2],[6,1568.8],[17,1320.0],[2,1138.0],[5,928.0],[11,906.4],[12,786.0],[4,420.0],[14,396.0],[13,300.0],[10,264.0]],"cat":[0.0,0.0,0.0,44615.8,0.0,0.0,0.0,0.0]},"2013|Grains & Cereals":{"sales":9817.600000000002,"lines":29,"units":549,"disc":3.1543350717079526,"avgLine":338.5379310344828,"customers":20,"ship":[[1,4447.8],[0,3000.4],[2,2369.4]],"emp":[[3,3223.6],[7,1868.8],[1,1655.4],[5,1188.0],[2,1077.2],[0,355.2],[6,351.4],[4,98.0]],"mStart":0,"mEnd":5,"mVals":[1273.6,270.6,819.2,2501.2,2599.8,2353.2],"prod":[[75,3298.4],[17,2918.4],[52,2074.8],[71,756.0],[60,400.4],[13,268.8],[25,100.8]],"cust":[[45,1330.0],[20,1321.0],[3,998.0],[72,912.0],[13,798.0],[16,788.0],[55,780.0],[63,668.8],[26,576.0],[82,379.6]],"country":[[8,3574.8],[19,1580.8],[18,1349.4],[1,1321.0],[17,798.0],[7,666.4],[15,280.8],[4,112.0],[11,112.0],[9,22.4]],"cat":[0.0,0.0,0.0,0.0,9817.6,0.0,0.0,0.0]},"2013|Meat & Poultry":{"sales":30292.200000000004,"lines":37,"units":950,"disc":4.880926443110767,"avgLine":818.7081081081083,"customers":29,"ship":[[2,12831.7],[1,9956.8],[0,7503.7]],"emp":[[3,8471.2],[7,8318.0],[1,7380.0],[5,2064.4],[2,1834.8],[0,1234.7],[6,497.4],[4,403.2],[8,88.5]],"mStart":0,"mEnd":5,"mVals":[2722.2,3807.2,4538.5,3914.1,5887.2,9423.0],"prod":[[68,12177.0],[0,7300.8],[47,5528.2],[48,4377.6],[70,908.6]],"cust":[[7,4566.2],[54,3099.0],[69,2304.0],[51,2184.0],[72,2121.6],[33,1834.0],[63,1591.2],[14,1485.0],[20,1386.0],[74,1248.0]],"country":[[19,9174.8],[7,4796.3],[8,2933.6],[20,2824.0],[4,2472.0],[3,1878.0],[1,1386.0],[2,1248.0],[18,1048.0],[11,645.6],[9,524.0],[17,403.2],[16,384.0],[15,291.5],[14,118.0],[5,106.2],[10,59.0]],"cat":[0.0,0.0,0.0,0.0,0.0,30292.2,0.0,0.0]},"2013|Produce":{"sales":15134.199999999999,"lines":26,"units":549,"disc":8.248998956006924,"avgLine":582.0846153846153,"customers":22,"ship":[[1,6307.4],[2,4952.2],[0,3874.6]],"emp":[[3,3995.2],[6,2544.8],[0,2135.0],[5,2108.2],[1,1346.8],[2,1239.0],[4,1117.2],[7,360.0],[8,288.0]],"mStart":0,"mEnd":5,"mVals":[4163.4,812.8,1164.8,2898.2,2413.2,3681.8],"prod":[[36,6911.2],[56,4914.0],[69,1581.0],[33,1128.0],[72,600.0]],"cust":[[36,2035.2],[77,1863.4],[34,1484.0],[20,1161.2],[7,1092.0],[74,1019.2],[8,848.0],[69,781.2],[58,763.2],[70,728.0]],"country":[[8,2904.4],[9,2035.2],[7,1940.0],[19,1660.2],[3,1568.8],[1,1161.2],[2,1019.2],[14,763.2],[18,728.0],[11,509.6],[17,328.0],[12,218.4],[6,186.0],[20,112.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,15134.2,0.0]},"2013|Seafood":{"sales":21589.6,"lines":56,"units":1286,"disc":10.182564753399785,"avgLine":385.5285714285714,"customers":35,"ship":[[2,10770.2],[1,6228.8],[0,4590.6]],"emp":[[3,4804.3],[0,4538.3],[2,3563.6],[7,2883.6],[8,1910.0],[5,1597.3],[1,1400.5],[6,588.0],[4,304.0]],"mStart":0,"mEnd":5,"mVals":[2770.5,4205.4,3377.4,6605.0,1206.9,3424.4],"prod":[[4,5300.0],[41,3146.4],[2,2998.8],[27,2933.6],[26,2108.0],[12,1643.0],[64,1132.8],[29,877.8],[20,603.2],[30,432.0]],"cust":[[59,2247.6],[26,2229.4],[20,2224.1],[51,2000.0],[36,1828.6],[54,1560.5],[23,1235.0],[8,1092.4],[78,1020.0],[39,744.0]],"country":[[8,4891.2],[19,2457.1],[4,2396.8],[1,2224.1],[9,1828.6],[16,1535.0],[7,1487.6],[11,1040.8],[20,1012.8],[15,919.2],[6,456.0],[3,437.4],[17,380.0],[18,364.0],[13,159.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,21589.6]},"2014|All":{"sales":658388.75,"lines":1059,"units":25489,"disc":6.273428350651495,"avgLine":621.7079792256847,"customers":86,"orders":408,"freight":32468.770000000004,"onTime":94.6078431372549,"nOrders":408,"status":[386,22,0],"ship":[[1,153],[0,133],[2,122]],"emp":[[3,81],[2,71],[0,55],[7,54],[1,41],[6,36],[5,33],[8,19],[4,18]],"mStart":6,"mEnd":17,"mVals":[66692.8,41207.2,39979.9,55699.39,56823.7,39088.0,55464.93,49981.69,59733.02,70328.5,45913.36,77476.26],"prod":[[11,51962.2],[51,37917.0],[68,36194.18],[17,34754.8],[36,26065.4],[66,22673.6],[3,21794.0],[0,19718.4],[4,17250.0],[22,15156.0]],"cust":[[59,64238.0],[69,60672.64],[20,53467.38],[51,26087.1],[36,23959.05],[63,19658.7],[71,17482.15],[5,14533.2],[45,14433.17],[33,14026.18]],"country":[[8,124170.33],[19,121037.7],[1,63151.98],[7,47905.8],[3,44550.51],[4,34970.1],[20,28171.23],[16,28024.7],[18,27832.6],[5,27192.65],[9,23959.05],[17,18702.5],[11,14840.65],[6,14280.65],[2,12087.1],[10,8448.95],[15,8053.05],[14,7284.75],[0,1816.6],[13,1207.85],[12,700.0]],"cat":[110424.0,59679.0,87227.77,123910.8,60486.95,87621.03,57718.55,71320.65]},"2014|Beverages":{"sales":110424.0,"lines":176,"units":3996,"disc":5.886125298848077,"avgLine":627.4090909090909,"customers":67,"ship":[[1,49981.3],[2,42908.45],[0,17534.25]],"emp":[[3,28644.15],[2,23601.55],[6,15088.9],[0,13644.0],[1,9279.5],[7,6647.1],[8,6057.3],[5,5038.5],[4,2423.0]],"mStart":6,"mEnd":17,"mVals":[24224.4,3090.4,11027.2,7377.5,15654.0,3602.0,8343.5,6154.0,6198.75,9043.0,4034.0,11675.25],"prod":[[11,51962.2],[28,11518.4],[31,7707.6],[6,7600.0],[45,5880.0],[65,5857.2],[5,5295.6],[7,4928.4],[53,4767.8],[57,2240.0]],"cust":[[59,12257.0],[51,11665.7],[71,10540.0],[5,8020.35],[63,7003.5],[32,4249.5],[78,4155.0],[69,4114.5],[20,3441.75],[75,2775.0]],"country":[[19,22154.75],[8,19124.25],[4,11688.2],[5,10826.0],[16,8687.35],[3,7110.0],[11,6119.5],[1,5649.25],[20,5061.2],[7,3670.5],[18,3128.0],[2,2720.8],[14,1154.4],[9,1109.0],[6,906.0],[17,600.0],[13,488.0],[10,136.8],[0,54.0],[12,36.0]],"cat":[110424.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"2014|Condiments":{"sales":59679.0,"lines":106,"units":2895,"disc":7.222657886358686,"avgLine":563.0094339622641,"customers":49,"ship":[[0,25457.4],[1,17236.35],[2,16985.25]],"emp":[[3,16993.6],[7,8912.15],[2,8084.05],[1,6967.55],[0,6947.35],[6,4225.6],[8,3278.2],[5,2560.1],[4,1710.4]],"mStart":6,"mEnd":17,"mVals":[5698.8,6618.4,1905.9,5903.0,5728.8,1886.85,6798.7,4501.8,3748.9,6780.45,3854.8,6252.6],"prod":[[63,10539.3],[34,9898.0],[74,7417.1],[23,7082.05],[8,5737.6],[44,5181.8],[42,4560.0],[35,3094.0],[19,2500.0],[1,1760.0]],"cust":[[20,8906.7],[59,7451.7],[69,4377.0],[36,2946.5],[51,2672.5],[31,2350.0],[23,2144.5],[86,2109.1],[8,1710.5],[27,1680.65]],"country":[[8,11449.6],[1,10124.4],[19,8631.6],[3,6221.8],[7,3896.2],[4,3544.5],[9,2946.5],[16,2408.5],[5,1709.0],[14,1680.65],[6,1520.0],[20,1391.55],[11,1059.95],[18,958.0],[2,816.0],[10,540.25],[0,285.0],[15,285.0],[17,210.5]],"cat":[0.0,59679.0,0.0,0.0,0.0,0.0,0.0,0.0]},"2014|Confections":{"sales":87227.77,"lines":171,"units":4137,"disc":5.239179564031042,"avgLine":510.103918128655,"customers":68,"ship":[[0,30243.51],[1,28557.65],[2,28426.61]],"emp":[[2,19408.69],[0,14998.88],[3,12351.7],[1,11774.05],[6,11242.8],[7,11089.75],[5,4201.45],[4,1908.45],[8,252.0]],"mStart":6,"mEnd":17,"mVals":[9582.3,7413.5,3324.9,11714.65,7997.5,2494.4,6968.03,8025.3,7192.5,8051.55,5271.16,9191.98],"prod":[[66,22673.6],[58,10974.0],[24,10961.37],[46,9399.5],[61,7776.0],[62,5686.0],[59,4520.0],[38,3240.0],[67,3211.9],[76,3192.0]],"cust":[[59,11671.6],[20,10736.2],[69,6761.4],[54,2976.5],[63,2685.0],[55,2389.5],[38,2243.0],[22,2232.0],[49,2174.0],[82,1972.0]],"country":[[8,22368.75],[19,16593.85],[1,11454.85],[7,8763.6],[3,5273.53],[18,3185.1],[2,3074.3],[20,2790.23],[4,2701.3],[17,2168.06],[10,1997.7],[5,1971.0],[11,1192.55],[16,1077.9],[14,942.5],[9,520.0],[6,442.65],[0,370.4],[13,187.5],[15,152.0]],"cat":[0.0,0.0,87227.77,0.0,0.0,0.0,0.0,0.0]},"2014|Dairy Products":{"sales":123910.79999999999,"lines":182,"units":4374,"disc":6.878464185527008,"avgLine":680.8285714285713,"customers":67,"ship":[[0,49674.2],[1,41238.9],[2,32997.7]],"emp":[[2,21452.8],[0,19833.7],[3,18825.9],[6,17144.0],[1,13682.7],[7,10139.0],[5,10009.7],[8,8621.9],[4,4201.1]],"mStart":6,"mEnd":17,"mVals":[9872.0,5616.0,9844.4,6647.0,11491.5,9507.7,13570.1,7375.5,12054.0,13745.0,13597.1,10590.5],"prod":[[51,37917.0],[3,21794.0],[22,15156.0],[40,11759.4],[14,9034.3],[50,8854.0],[18,8020.0],[49,7425.6],[37,3136.0],[15,814.5]],"cust":[[20,10947.0],[59,9547.1],[69,9007.6],[33,6539.0],[36,6335.0],[45,4875.0],[38,4642.0],[51,4573.5],[63,4378.0],[9,4116.0]],"country":[[8,29096.1],[19,18584.3],[1,12379.0],[20,9767.0],[4,8689.5],[9,6335.0],[3,5958.9],[7,5570.5],[18,5225.2],[17,5093.8],[16,4574.0],[6,3909.0],[11,2880.0],[2,2092.0],[10,1744.8],[5,835.2],[14,544.0],[13,510.0],[0,122.5]],"cat":[0.0,0.0,0.0,123910.8,0.0,0.0,0.0,0.0]},"2014|Grains & Cereals":{"sales":60486.95,"lines":105,"units":2636,"disc":5.976702412669179,"avgLine":576.0661904761904,"customers":53,"ship":[[1,22495.65],[2,20013.05],[0,17978.25]],"emp":[[2,18334.95],[3,11477.25],[1,7333.2],[5,7121.6],[0,6639.75],[7,5444.1],[4,1559.0],[6,1551.6],[8,1025.5]],"mStart":6,"mEnd":17,"mVals":[4570.2,5043.4,3350.0,6555.6,2551.5,6882.5,4780.0,5529.25,5755.75,3392.0,6266.0,5810.75],"prod":[[17,34754.8],[75,8571.85],[60,6006.0],[25,4338.6],[71,2392.2],[52,2281.5],[13,2142.0]],"cust":[[69,7180.0],[51,4638.1],[20,4564.0],[63,2926.0],[84,2716.0],[59,2331.0],[23,2280.0],[61,2280.0],[8,2153.8],[7,2126.0]],"country":[[19,13218.5],[8,6600.85],[3,6105.0],[4,4969.1],[1,4954.0],[7,4594.8],[18,2954.8],[6,2800.0],[16,2455.0],[17,2332.0],[14,2219.2],[20,2213.75],[10,1696.0],[9,1420.0],[2,1044.0],[15,637.45],[11,167.5],[5,105.0]],"cat":[0.0,0.0,0.0,0.0,60486.95,0.0,0.0,0.0]},"2014|Meat & Poultry":{"sales":87621.03,"lines":90,"units":2189,"disc":7.584848066725533,"avgLine":973.567,"customers":46,"ship":[[1,44564.66],[2,26069.89],[0,16986.48]],"emp":[[3,21709.62],[1,12648.05],[4,10641.2],[0,8517.3],[2,8372.12],[6,7652.94],[5,6858.2],[8,6236.9],[7,4984.7]],"mStart":6,"mEnd":17,"mVals":[7775.8,8442.9,3271.6,6846.24,3548.05,5006.3,4902.3,4943.64,12406.54,14703.23,1068.0,14706.43],"prod":[[68,36194.18],[0,19718.4],[47,10766.8],[48,8990.4],[39,8536.0],[70,3415.25]],"cust":[[69,15944.94],[59,8807.6],[20,6325.48],[36,6186.3],[66,4456.44],[10,4035.8],[84,3225.25],[30,2787.8],[57,2730.0],[42,2667.8]],"country":[[19,21408.48],[8,13994.93],[1,9055.48],[15,6823.6],[9,6186.3],[17,4456.44],[18,4200.55],[3,4086.8],[5,3594.5],[6,3345.25],[7,3170.6],[20,1766.4],[11,1718.8],[4,1560.0],[16,950.55],[10,780.0],[2,336.0],[12,164.0],[13,22.35]],"cat":[0.0,0.0,0.0,0.0,0.0,87621.03,0.0,0.0]},"2014|Produce":{"sales":57718.55,"lines":67,"units":1583,"disc":4.812633893263084,"avgLine":861.4708955223881,"customers":41,"ship":[[2,21806.2],[1,21250.05],[0,14662.3]],"emp":[[0,14043.0],[3,12647.75],[4,6381.9],[5,6276.7],[7,5562.0],[1,4780.0],[6,4210.8],[2,3700.15],[8,116.25]],"mStart":6,"mEnd":17,"mVals":[2895.0,2698.8,3676.8,6137.1,3481.2,6231.0,1650.0,4455.0,2887.25,7291.0,3268.25,13047.15],"prod":[[36,26065.4],[56,14610.0],[72,9444.0],[69,6561.15],[33,1038.0]],"cust":[[20,8211.75],[59,5364.0],[23,4134.0],[69,3653.5],[81,3036.0],[8,2560.0],[70,2387.6],[22,1845.0],[36,1786.5],[13,1590.0]],"country":[[1,8862.75],[8,8769.3],[19,5786.45],[7,5603.8],[16,5418.0],[5,4626.0],[18,4294.8],[3,3451.55],[20,2100.0],[2,2004.0],[17,1908.0],[9,1786.5],[11,948.15],[6,838.25],[0,594.2],[10,486.8],[4,240.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,57718.55,0.0]},"2014|Seafood":{"sales":71320.65,"lines":162,"units":3679,"disc":6.1152450237063185,"avgLine":440.2509259259259,"customers":65,"ship":[[1,28068.85],[0,21916.6],[2,21335.2]],"emp":[[3,16827.73],[0,12909.6],[2,8834.3],[1,8493.55],[7,6997.72],[6,5572.5],[8,3989.5],[5,3925.75],[4,3770.0]],"mStart":6,"mEnd":17,"mVals":[2074.3,2283.8,3579.1,4518.3,6371.15,3477.25,8452.3,8997.2,9489.33,7322.27,8554.05,6201.6],"prod":[[4,17250.0],[2,10474.3],[26,10391.2],[27,7163.0],[41,6554.7],[29,5151.6],[55,3720.0],[54,3667.0],[64,3079.2],[12,2345.25]],"cust":[[69,9633.7],[59,6808.0],[22,5208.0],[36,3655.75],[8,3549.0],[26,2818.3],[70,2781.9],[81,2289.5],[72,1692.5],[7,1636.0]],"country":[[19,14659.77],[8,12766.55],[7,12635.8],[3,6342.93],[18,3886.15],[9,3655.75],[5,3525.95],[20,3081.1],[16,2453.4],[17,1933.7],[4,1577.5],[10,1066.6],[11,754.2],[14,744.0],[1,672.25],[6,519.5],[12,500.0],[0,390.5],[15,155.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,71320.65]},"2015|All":{"sales":469771.34,"lines":691,"units":16247,"disc":6.204608820963833,"avgLine":679.8427496382055,"customers":81,"orders":270,"freight":22194.049999999996,"onTime":89.25925925925927,"nOrders":270,"status":[241,8,21],"ship":[[1,117],[0,78],[2,75]],"emp":[[3,44],[0,42],[1,39],[2,38],[7,31],[6,25],[8,19],[5,19],[4,13]],"mStart":18,"mEnd":22,"mVals":[100854.72,104561.95,109825.45,134630.56,19898.66],"prod":[[11,68510.0],[68,39365.22],[51,28215.0],[3,18428.0],[66,17304.3],[72,12420.0],[36,11766.0],[75,11138.75],[26,9641.0],[4,9437.5]],"cust":[[69,42806.25],[20,42598.9],[59,40526.99],[34,24238.05],[36,22796.34],[63,21725.6],[38,20204.95],[23,15973.85],[86,15278.9],[9,12227.4]],"country":[[19,100621.48],[8,82665.7],[1,46992.65],[3,46568.67],[16,24084.4],[18,23129.91],[9,22796.34],[20,22211.96],[7,19963.06],[2,16609.08],[4,12414.4],[17,9927.3],[15,8278.44],[10,7252.0],[0,6302.5],[5,4577.8],[11,4544.9],[12,3976.75],[14,2701.9],[6,2287.0],[13,1865.1]],"cat":[122223.75,34557.45,58359.73,82803.9,30422.25,60275.57,32415.85,48712.84]},"2015|Beverages":{"sales":122223.75,"lines":150,"units":3694,"disc":5.07174342138905,"avgLine":814.825,"customers":61,"ship":[[1,56056.0],[0,34780.75],[2,31387.0]],"emp":[[1,30523.5],[0,25556.0],[2,20909.0],[8,12877.5],[3,12321.0],[7,8774.5],[6,6886.5],[5,2779.25],[4,1596.5]],"mStart":18,"mEnd":22,"mVals":[28558.0,35869.5,28729.25,24470.0,4597.0],"prod":[[11,68510.0],[28,8556.0],[6,7524.0],[5,7182.0],[31,6984.0],[65,4734.0],[7,4392.0],[45,3720.0],[57,3430.0],[53,3138.75]],"cust":[[59,22675.0],[34,17347.5],[63,11483.0],[32,8049.0],[38,7950.0],[86,7077.5],[69,5534.5],[20,4610.0],[61,3276.0],[23,2728.0]],"country":[[19,33602.0],[8,32608.75],[3,22578.5],[7,5167.5],[1,4610.0],[16,3578.5],[18,3343.0],[2,2702.0],[12,2666.0],[20,2020.5],[4,1781.5],[0,1744.0],[11,1240.0],[17,1183.5],[10,975.0],[15,974.0],[9,420.0],[6,396.0],[13,340.5],[5,292.5]],"cat":[122223.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"2015|Condiments":{"sales":34557.45,"lines":71,"units":1441,"disc":5.148933153343202,"avgLine":486.7246478873239,"customers":40,"ship":[[1,15303.55],[2,10428.15],[0,8825.75]],"emp":[[1,5663.95],[7,5077.4],[8,5020.7],[2,4364.3],[0,4324.5],[6,4057.5],[3,2958.95],[5,1998.1],[4,1092.05]],"mStart":18,"mEnd":22,"mVals":[5000.45,6727.2,11018.3,10737.5,1074.0],"prod":[[74,6453.3],[63,5899.5],[42,4720.0],[19,4125.0],[44,3848.0],[9,3202.5],[34,2105.0],[8,1804.0],[23,1303.15],[1,1080.0]],"cust":[[20,3667.5],[81,2276.0],[13,1843.8],[8,1750.0],[23,1733.0],[38,1690.0],[37,1655.0],[69,1494.5],[9,1290.1],[34,1247.05]],"country":[[19,4056.25],[3,3826.8],[1,3667.5],[18,3378.05],[8,3198.0],[7,2916.2],[5,2276.0],[16,2033.0],[2,1898.7],[17,1843.8],[4,1290.1],[14,1200.0],[13,627.0],[0,622.0],[10,500.0],[15,442.05],[6,353.0],[12,234.0],[20,195.0]],"cat":[0.0,34557.45,0.0,0.0,0.0,0.0,0.0,0.0]},"2015|Confections":{"sales":58359.729999999996,"lines":104,"units":2412,"disc":5.7330722743234075,"avgLine":561.15125,"customers":48,"ship":[[1,27471.94],[0,18735.69],[2,12152.1]],"emp":[[2,10938.22],[3,9902.16],[7,7946.75],[0,7131.86],[1,7098.9],[8,6918.54],[6,5361.65],[4,1864.6],[5,1197.05]],"mStart":18,"mEnd":22,"mVals":[12387.75,10026.15,24302.85,9183.53,2459.45],"prod":[[66,17304.3],[61,8991.0],[24,6589.53],[46,5845.75],[38,4340.0],[59,3512.5],[62,3510.0],[58,2853.5],[67,2042.4],[43,1330.0]],"cust":[[59,4802.49],[69,4636.65],[63,4552.9],[9,4518.3],[3,4440.0],[38,3043.84],[86,2712.15],[40,2665.4],[20,2324.5],[5,2202.55]],"country":[[19,14658.1],[8,10997.99],[18,5064.76],[4,4588.3],[7,3037.25],[3,3000.1],[20,2875.4],[16,2783.35],[1,2324.5],[2,2044.88],[0,1764.7],[15,1499.75],[9,628.2],[13,591.6],[17,591.6],[10,560.0],[6,510.4],[11,314.4],[12,280.15],[5,244.3]],"cat":[0.0,0.0,58359.73,0.0,0.0,0.0,0.0,0.0]},"2015|Dairy Products":{"sales":82803.9,"lines":103,"units":2689,"disc":5.633436347804874,"avgLine":803.9213592233009,"customers":57,"ship":[[1,40624.5],[0,23750.8],[2,18428.6]],"emp":[[6,12391.5],[4,10820.5],[8,10316.0],[3,10057.5],[7,10006.8],[2,9745.5],[1,9632.0],[0,8260.1],[5,1574.0]],"mStart":18,"mEnd":22,"mVals":[19448.0,11277.0,14990.8,36452.1,636.0],"prod":[[51,28215.0],[3,18428.0],[14,7353.0],[40,6716.4],[22,4860.0],[37,4704.0],[49,4662.0],[18,3712.5],[50,3648.0],[15,505.0]],"cust":[[20,14141.5],[69,12686.5],[39,4220.0],[59,3960.5],[19,3546.0],[65,3500.0],[74,3395.0],[26,2514.0],[49,2200.0],[36,1960.0]],"country":[[19,16954.6],[1,14781.5],[8,13666.0],[3,7664.0],[20,5993.5],[2,5595.0],[18,5502.5],[10,2368.0],[9,1960.0],[7,1591.8],[17,1333.5],[11,1126.0],[0,1021.0],[4,992.5],[5,990.0],[15,646.0],[6,550.0],[14,68.0]],"cat":[0.0,0.0,0.0,82803.9,0.0,0.0,0.0,0.0]},"2015|Grains & Cereals":{"sales":30422.25,"lines":62,"units":1377,"disc":3.475770201086376,"avgLine":490.68145161290323,"customers":37,"ship":[[1,16742.25],[0,9932.0],[2,3748.0]],"emp":[[3,9003.5],[6,4770.5],[7,4411.0],[1,3074.5],[4,2576.25],[2,2486.0],[0,2179.0],[5,1641.5],[8,280.0]],"mStart":18,"mEnd":22,"mVals":[12573.75,4127.75,3510.5,5789.25,4421.0],"prod":[[75,11138.75],[17,7448.0],[52,3451.5],[60,2926.0],[25,2793.0],[71,1692.0],[13,973.0]],"cust":[[20,7013.0],[59,3374.0],[54,1672.0],[69,1643.5],[74,1574.0],[57,1566.25],[63,1238.5],[13,1216.0],[26,997.5],[46,798.0]],"country":[[1,8579.25],[19,5612.0],[8,4427.5],[2,2182.0],[17,1801.0],[20,1796.5],[7,1232.25],[15,924.75],[18,891.0],[16,795.0],[4,684.0],[3,533.0],[0,390.0],[11,280.0],[14,196.0],[10,98.0]],"cat":[0.0,0.0,0.0,0.0,30422.25,0.0,0.0,0.0]},"2015|Meat & Poultry":{"sales":60275.57000000001,"lines":46,"units":1060,"disc":11.682972886029946,"avgLine":1310.3384782608698,"customers":32,"ship":[[1,38791.35],[2,12854.82],[0,8629.4]],"emp":[[6,16788.9],[1,12945.46],[2,10714.78],[0,6594.07],[7,4354.8],[3,3998.4],[8,3594.96],[4,825.0],[5,459.2]],"mStart":18,"mEnd":22,"mVals":[5603.17,23739.86,4203.66,22612.88,4116.0],"prod":[[68,39365.22],[0,8463.0],[48,6144.0],[47,5215.2],[70,797.15],[39,291.0]],"cust":[[36,17330.6],[69,12544.8],[23,7053.5],[38,3810.96],[66,2296.0],[24,1733.06],[86,1638.0],[20,1560.0],[5,1237.9],[58,1237.9]],"country":[[9,17330.6],[19,14810.78],[16,8291.4],[8,5678.91],[7,3176.06],[17,2296.0],[3,2043.32],[1,1560.0],[14,1237.9],[18,1196.6],[15,804.0],[2,674.5],[11,464.5],[10,328.0],[4,234.0],[20,149.0]],"cat":[0.0,0.0,0.0,0.0,0.0,60275.57,0.0,0.0]},"2015|Produce":{"sales":32415.85,"lines":43,"units":858,"disc":3.8802545668245627,"avgLine":753.856976744186,"customers":31,"ship":[[1,16276.05],[2,8819.8],[0,7320.0]],"emp":[[2,7779.0],[7,6224.8],[6,4796.8],[0,4276.45],[5,3939.0],[1,3350.0],[3,1943.8],[4,106.0]],"mStart":18,"mEnd":22,"mVals":[1639.0,1202.8,13168.0,15073.0,1333.05],"prod":[[72,12420.0],[36,11766.0],[56,7341.6],[69,488.25],[33,400.0]],"cust":[[20,3732.0],[59,3682.0],[19,3000.0],[23,2330.0],[30,2120.0],[33,1972.0],[9,1872.0],[63,1853.25],[55,1395.0],[5,1368.0]],"country":[[8,5592.2],[1,3732.0],[16,3698.0],[20,3334.0],[18,3120.0],[19,3019.25],[15,2120.0],[4,1872.0],[10,1730.0],[7,1226.0],[11,1060.0],[0,544.8],[3,364.8],[12,360.0],[13,306.0],[2,200.0],[6,136.8]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,32415.85,0.0]},"2015|Seafood":{"sales":48712.84,"lines":112,"units":2716,"disc":7.8039896667901125,"avgLine":434.9360714285714,"customers":56,"ship":[[1,23093.63],[0,13362.21],[2,12257.0]],"emp":[[2,15094.09],[1,7667.65],[0,7499.15],[3,7409.64],[7,3567.06],[8,3013.05],[4,2126.6],[6,1448.7],[5,886.9]],"mStart":18,"mEnd":22,"mVals":[15644.6,11591.69,9902.09,10312.3,1262.16],"prod":[[26,9641.0],[4,9437.5],[2,5575.2],[41,5074.44],[27,4446.0],[30,3954.0],[29,3068.7],[12,2676.5],[64,1932.0],[20,1768.0]],"cust":[[20,5550.4],[69,4265.8],[40,3987.7],[34,2885.0],[36,2457.54],[38,2390.15],[57,2187.5],[65,2162.5],[5,2151.6],[86,2113.75]],"country":[[19,7908.5],[1,7737.9],[3,6558.15],[8,6496.35],[20,5848.06],[16,2905.15],[9,2457.54],[7,1616.0],[2,1312.0],[4,972.0],[17,877.9],[15,867.89],[5,775.0],[10,693.0],[18,634.0],[12,436.6],[6,340.8],[0,216.0],[11,60.0]],"cat":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,48712.84]}}};
+const L = D.labels;
+const fmt = v => Math.round(v).toLocaleString("en-US");
+const short = v => v>=1e6 ? (v/1e6).toFixed(2)+"M" : v>=1e3 ? (v/1e3).toFixed(0)+"K" : Math.round(v).toString();
+const pct = v => v.toFixed(1)+"%";
+const BLUE="#1f6feb", SOFT="#8fbcf7", PALE="#cfe2ff", NAVY="#123a6b", AMBER="#d98a00";
+
+let state = {y:"All", c:"All"};
+const charts = {};
+
+function parseHash(){
+  const h = location.hash.replace(/^#/,"");
+  if(!h) return;
+  h.split("&").forEach(p=>{const [k,v]=p.split("="); if(k==="y") state.y=decodeURIComponent(v); if(k==="c") state.c=decodeURIComponent(v);});
+  if(!D.combos[state.y+"|"+state.c]) state={y:"All",c:"All"};
+}
+
+const baseOpts = {responsive:true,maintainAspectRatio:false,animation:false,
+  plugins:{legend:{labels:{boxWidth:12,font:{size:12}}}},
+  scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:"#eef2f7"},ticks:{font:{size:11}}}}};
+
+function draw(id, cfg){ if(charts[id]) charts[id].destroy(); const el=document.getElementById(id); if(!el) return; charts[id]=new Chart(el,cfg); }
+
+function kpiCard(k,v,n){ return '<div class="kpi"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'; }
+
+function render(){
+  const catAll = state.c==="All";
+  const d = D.combos[state.y+"|"+state.c];
+
+  document.getElementById("state").innerHTML = "Showing <b>"+(state.y==="All"?"all years":state.y)+"</b> · <b>"+(catAll?"all categories":state.c)+"</b>"+
+    (catAll? " — "+fmt(d.orders)+" orders, "+fmt(d.lines)+" order lines" : " — "+fmt(d.lines)+" order lines; order-level figures are limited, see the note");
+
+  // KPI strip
+  let k;
+  if(catAll){
+    k = kpiCard("Total sales", short(d.sales), fmt(d.sales)+" · gross") +
+        kpiCard("Orders", fmt(d.orders), "distinct order IDs") +
+        kpiCard("Customers", fmt(d.customers), "placed an order") +
+        kpiCard("Total freight", short(d.freight), fmt(d.freight)+" · per order") +
+        kpiCard("Discounts", d.disc.toFixed(2)+"%", "of gross sales") +
+        kpiCard("On-time orders", pct(d.onTime), d.status[0]+" of "+fmt(d.nOrders)+" orders");
+  } else {
+    k = kpiCard("Total sales", short(d.sales), fmt(d.sales)+" · gross") +
+        kpiCard("Order lines", fmt(d.lines), "lines containing this category") +
+        kpiCard("Units sold", fmt(d.units), "sum of quantity") +
+        kpiCard("Average line", fmt(d.avgLine), "sales ÷ order lines") +
+        kpiCard("Discounts", d.disc.toFixed(2)+"%", "of this category's sales") +
+        kpiCard("Customers", fmt(d.customers), "bought this category");
+  }
+  document.getElementById("kpis").innerHTML = k;
+
+  document.getElementById("filterNote").innerHTML = catAll
+    ? (state.y==="2015" || state.y==="All" ? '<div class="note warn"><strong>2015 is a part year.</strong> The data stops on 6 May 2015, so the 2015 total covers five months against twelve in 2014. In the same months of 2014 the business booked 203,579, so January to April 2015 (449,873) is up 121%. The year-on-year drop in the chart is a calendar artefact.</div>' : "")
+    : '<div class="note"><strong>Category filter active.</strong> An order can contain products from several categories, so order-level figures cannot be attributed to one category. Orders, freight, on-time delivery and the shipping-status card are therefore not shown. The carrier and employee cards switch to sales, which is measured per order line and stays correct. Order counts are never added across categories.</div>';
+
+  // Year chart (context)
+  const ys = Object.keys(D.years), yv = ys.map(y=>D.years[y]);
+  const lyv = ys.map(y=> D.years[(+y-1).toString()] ?? null);
+  draw("cYear",{type:"bar",
+    data:{labels:ys,datasets:[
+      {label:"Total sales",data:yv,backgroundColor:ys.map(y=> state.y==="All"||state.y===y?BLUE:"#c9dcf8"),borderRadius:4},
+      {label:"Same year, one year earlier",data:lyv,type:"line",borderColor:NAVY,backgroundColor:NAVY,borderWidth:2,pointRadius:4,tension:.25}]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,tooltip:{callbacks:{label:c=>c.dataset.label+": "+fmt(c.parsed.y)}}},
+      scales:{...baseOpts.scales,y:{...baseOpts.scales.y,ticks:{callback:v=>short(v)}}}}});
+
+  // Monthly
+  const months = L.months.slice(d.mStart, d.mEnd+1);
+  draw("cMonth",{type:"line",
+    data:{labels:months,datasets:[{label:"Gross sales",data:d.mVals,borderColor:BLUE,backgroundColor:"rgba(31,111,235,.12)",fill:true,borderWidth:2,pointRadius:0,tension:.3}]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,tooltip:{callbacks:{label:c=>fmt(c.parsed.y)}}},
+      scales:{...baseOpts.scales,y:{...baseOpts.scales.y,ticks:{callback:v=>short(v)}}}}});
+
+  // Category
+  const catData = D.combos[state.y+"|All"].cat;
+  draw("cCat",{type:"bar",
+    data:{labels:L.cats,datasets:[{label:"Sales",data:catData,backgroundColor:L.cats.map(c=> state.c==="All"||state.c===c?BLUE:"#c9dcf8"),borderRadius:4}]},
+    options:{...baseOpts,indexAxis:"y",onClick:(e,els)=>{ if(!els.length) return; const c=L.cats[els[0].index]; state.c = (state.c===c? "All":c); sync(); render(); },
+      plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.x)}}},
+      scales:{x:{grid:{color:"#eef2f7"},ticks:{callback:v=>short(v)}},y:{grid:{display:false}}}}});
+
+  // Products / customers / country
+  draw("cProd",{type:"bar",
+    data:{labels:d.prod.map(x=>L.prod[x[0]]),datasets:[{label:"Sales",data:d.prod.map(x=>x[1]),backgroundColor:SOFT,borderRadius:4}]},
+    options:{...baseOpts,indexAxis:"y",plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.x)}}},
+      scales:{x:{grid:{color:"#eef2f7"},ticks:{callback:v=>short(v)}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+
+  draw("cCust",{type:"bar",
+    data:{labels:d.cust.map(x=>L.cust[x[0]]),datasets:[{label:"Sales",data:d.cust.map(x=>x[1]),backgroundColor:PALE,borderRadius:4}]},
+    options:{...baseOpts,indexAxis:"y",plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.x)}}},
+      scales:{x:{grid:{color:"#eef2f7"},ticks:{callback:v=>short(v)}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+
+  draw("cCountry",{type:"bar",
+    data:{labels:d.country.slice(0,10).map(x=>L.country[x[0]]),datasets:[{label:"Sales",data:d.country.slice(0,10).map(x=>x[1]),backgroundColor:BLUE,borderRadius:4}]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.y)}}},
+      scales:{...baseOpts.scales,y:{...baseOpts.scales.y,ticks:{callback:v=>short(v)}}}}});
+
+  // Status
+  const wrap = document.getElementById("cStatusWrap");
+  if(catAll){
+    if(!document.getElementById("cStatus")){ const cv=document.createElement("canvas"); cv.id="cStatus"; wrap.innerHTML=""; wrap.appendChild(cv); }
+    wrap.closest(".card").classList.remove("compact");
+    document.getElementById("tStatus").innerHTML = 'Orders by shipping status <span class="tag ord">orders · year only</span>';
+    draw("cStatus",{type:"doughnut",
+      data:{labels:["On Time","Delayed","Not Shipped"],datasets:[{data:d.status,backgroundColor:[BLUE,AMBER,PALE],borderColor:"#fff",borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,cutout:"58%",
+        plugins:{legend:{position:"bottom",labels:{boxWidth:12,font:{size:12}}},tooltip:{callbacks:{label:c=>c.label+": "+c.parsed+" orders"}}}}});
+  } else {
+    wrap.innerHTML = '<div class="hidden-note">Withdrawn while a category is selected: an order can contain several categories, so its shipping status cannot be assigned to one of them.</div>';
+    wrap.closest(".card").classList.add("compact");
+    document.getElementById("tStatus").innerHTML = 'Shipping status <span class="tag ord">not available</span>';
+    if(charts["cStatus"]){ charts["cStatus"].destroy(); delete charts["cStatus"]; }
+  }
+
+  // Shipper
+  const shipIsOrders = catAll;
+  document.getElementById("tShip").innerHTML = (shipIsOrders?"Orders by shipper":"Sales by shipper")+' <span class="tag '+(shipIsOrders?"ord":"")+'">'+(shipIsOrders?"orders · year only":"sales · filtered")+'</span>';
+  document.getElementById("hShip").textContent = shipIsOrders ? "Distinct orders per carrier." : "Sales on order lines shipped by each carrier.";
+  draw("cShip",{type:"bar",
+    data:{labels:d.ship.map(x=>L.ship[x[0]]),datasets:[{label:shipIsOrders?"Orders":"Sales",data:d.ship.map(x=>x[1]),backgroundColor:NAVY,borderRadius:4}]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=> shipIsOrders? c.parsed.y+" orders" : fmt(c.parsed.y)}}},
+      scales:{...baseOpts.scales,y:{...baseOpts.scales.y,ticks:{precision:0,callback:v=> shipIsOrders? v : short(v)}}}}});
+
+  // Employee
+  document.getElementById("tEmp").innerHTML = (shipIsOrders?"Orders handled by employee":"Sales by employee")+' <span class="tag '+(shipIsOrders?"ord":"")+'">'+(shipIsOrders?"orders · year only":"sales · filtered")+'</span>';
+  document.getElementById("hEmp").textContent = shipIsOrders ? "Distinct orders per sales employee." : "Sales on order lines handled by each sales employee.";
+  draw("cEmp",{type:"bar",
+    data:{labels:d.emp.map(x=>L.emp[x[0]]),datasets:[{label:shipIsOrders?"Orders":"Sales",data:d.emp.map(x=>x[1]),backgroundColor:BLUE,borderRadius:4}]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,legend:{display:false},tooltip:{callbacks:{label:c=> shipIsOrders? c.parsed.y+" orders" : fmt(c.parsed.y)}}},
+      scales:{...baseOpts.scales,y:{...baseOpts.scales.y,ticks:{precision:0,callback:v=> shipIsOrders? v : short(v)}}}}});
+
+  document.getElementById("hMonthly").textContent = "Gross sales by order month, before discounts."+(state.y==="2015"?" The last point is a five-day month.":"");
+  document.getElementById("hProd").textContent = catAll ? "Ten products with the highest sales in the current filter." : "Ten products with the highest sales in "+state.c+".";
+  document.getElementById("hCust").textContent = catAll ? "Ten customers with the highest sales in the current filter." : "Ten customers with the highest sales in "+state.c+".";
+  location.hash = "y="+encodeURIComponent(state.y)+"&c="+encodeURIComponent(state.c);
+}
+
+function sync(){
+  document.getElementById("fYear").value = state.y;
+  document.getElementById("fCat").value = state.c;
+}
+
+function init(){
+  const fy=document.getElementById("fYear"), fc=document.getElementById("fCat");
+  Object.keys(D.years).forEach(y=>{ const o=document.createElement("option"); o.value=y; o.textContent=y; fy.appendChild(o); });
+  L.cats.forEach(c=>{ const o=document.createElement("option"); o.value=c; o.textContent=c; fc.appendChild(o); });
+  fy.addEventListener("change",()=>{ state.y=fy.value; render(); });
+  fc.addEventListener("change",()=>{ state.c=fc.value; render(); });
+  document.getElementById("reset").addEventListener("click",()=>{ state={y:"All",c:"All"}; sync(); render(); });
+  document.getElementById("mRange").textContent = "4 July 2013 to 6 May 2015";
+  document.getElementById("mScope").textContent = "830 orders · 2,155 order lines · 77 products · 9 employees";
+  parseHash(); sync(); render();
+}
+init();
+</script>
+</body>
+</html>
